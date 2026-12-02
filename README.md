@@ -19,10 +19,10 @@ Google Fonts и урезаны до латиницы, кириллицы и зн
 Сборка
 Сборка выполняется в Codemagic по файлу `codemagic.yaml`. Для подписи
 релиза нужен собственный ключ: он загружается в раздел Code signing
-identities в Codemagic под именем `tarot\_dnya\_keystore` и в репозиторий
+identities в Codemagic под именем `tarot\\\_dnya\\\_keystore` и в репозиторий
 не попадает.
 Локально: `flutter pub get`, затем `flutter run`. Для рекламы в
-`lib/services/ads\_service.dart` и `AndroidManifest.xml` нужно подставить
+`lib/services/ads\\\_service.dart` и `AndroidManifest.xml` нужно подставить
 свои идентификаторы Yandex Ads.
 Политика конфиденциальности
 https://galimych.github.io/tarot-dnya-legal/
