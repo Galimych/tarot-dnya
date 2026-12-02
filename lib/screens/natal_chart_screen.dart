@@ -1,217 +1,110 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import '../data/cities_data.dart';
 import '../data/natal_interpretations.dart';
 import '../data/natal_texts.dart';
+import '../models/birth_profile.dart';
 import '../services/natal_chart_service.dart';
+import '../services/profiles_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/aspect_grid.dart';
 import '../widgets/natal_wheel.dart';
+import 'profile_edit_screen.dart';
 
+/// Натальная карта выбранного человека (профиля).
 class NatalChartScreen extends StatefulWidget {
-  const NatalChartScreen({super.key});
+  final BirthProfile profile;
+  final ProfilesService profiles;
+  const NatalChartScreen({super.key, required this.profile, required this.profiles});
 
   @override
   State<NatalChartScreen> createState() => _NatalChartScreenState();
 }
 
 class _NatalChartScreenState extends State<NatalChartScreen> {
-  static const _kDate = 'natal_birth_date';
-  static const _kHour = 'natal_birth_hour';
-  static const _kMinute = 'natal_birth_minute';
-  static const _kOffset = 'natal_utc_offset';
-  static const _kTimeKnown = 'natal_time_known';
-  static const _kPlaceName = 'natal_place_name';
-  static const _kPlaceLat = 'natal_place_lat';
-  static const _kPlaceLon = 'natal_place_lon';
-  static const _kPlaceTz = 'natal_place_tz';
-  static const _kPlaceOffset = 'natal_place_offset';
-  static const _kSystem = 'natal_house_system';
-
-  DateTime? _birthDate;
-  TimeOfDay _birthTime = const TimeOfDay(hour: 12, minute: 0);
-  bool _timeKnown = true;
-  BirthPlace? _place;
-  int _utcOffset = DateTime.now().timeZoneOffset.inHours;
-  HouseSystemOption _system = HouseSystemOption.placidus;
-
-  bool _isLoading = false;
-  bool _editing = true;
+  late BirthProfile _profile;
   NatalChart? _chart;
+  bool _isLoading = true;
   String? _error;
 
   @override
   void initState() {
     super.initState();
-    _restoreSaved();
-  }
-
-  /// Если данные рождения уже вводились — подставляем их и сразу считаем карту.
-  Future<void> _restoreSaved() async {
-    final prefs = await SharedPreferences.getInstance();
-    final dateStr = prefs.getString(_kDate);
-    final placeName = prefs.getString(_kPlaceName);
-    final lat = prefs.getDouble(_kPlaceLat);
-    final lon = prefs.getDouble(_kPlaceLon);
-
-    setState(() {
-      _birthTime = TimeOfDay(
-        hour: prefs.getInt(_kHour) ?? 12,
-        minute: prefs.getInt(_kMinute) ?? 0,
-      );
-      _timeKnown = prefs.getBool(_kTimeKnown) ?? true;
-      _utcOffset = prefs.getInt(_kOffset) ?? _utcOffset;
-      final systemIndex = prefs.getInt(_kSystem) ?? 0;
-      if (systemIndex >= 0 && systemIndex < HouseSystemOption.values.length) {
-        _system = HouseSystemOption.values[systemIndex];
-      }
-      if (dateStr != null) _birthDate = DateTime.tryParse(dateStr);
-      if (placeName != null && lat != null && lon != null) {
-        _place = BirthPlace(
-          name: placeName,
-          latitude: lat,
-          longitude: lon,
-          timeZoneId: prefs.getString(_kPlaceTz),
-          fallbackOffset: prefs.getDouble(_kPlaceOffset) ?? 0,
-        );
-      }
-    });
-
-    if (_birthDate != null && _place != null) {
-      _calculate();
-    }
-  }
-
-  Future<void> _saveInput() async {
-    final prefs = await SharedPreferences.getInstance();
-    final place = _place!;
-    await prefs.setString(_kDate, _birthDate!.toIso8601String());
-    await prefs.setInt(_kHour, _birthTime.hour);
-    await prefs.setInt(_kMinute, _birthTime.minute);
-    await prefs.setBool(_kTimeKnown, _timeKnown);
-    await prefs.setInt(_kOffset, _utcOffset);
-    await prefs.setInt(_kSystem, _system.index);
-    await prefs.setString(_kPlaceName, place.name);
-    await prefs.setDouble(_kPlaceLat, place.latitude);
-    await prefs.setDouble(_kPlaceLon, place.longitude);
-    await prefs.setDouble(_kPlaceOffset, place.fallbackOffset);
-    if (place.timeZoneId != null) {
-      await prefs.setString(_kPlaceTz, place.timeZoneId!);
-    } else {
-      await prefs.remove(_kPlaceTz);
-    }
-  }
-
-  /// Для ручных координат смещение берём из выбранного пояса.
-  BirthPlace? get _effectivePlace {
-    final place = _place;
-    if (place == null) return null;
-    return place.timeZoneId == null ? place.withOffset(_utcOffset.toDouble()) : place;
-  }
-
-  Future<void> _pickDate() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _birthDate ?? DateTime(2000, 1, 1),
-      firstDate: DateTime(1801, 1, 1),
-      lastDate: DateTime.now(),
-      helpText: 'Дата рождения',
-      locale: const Locale('ru'),
-    );
-    if (picked != null) setState(() => _birthDate = picked);
-  }
-
-  Future<void> _pickTime() async {
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: _birthTime,
-      helpText: 'Время рождения',
-    );
-    if (picked != null) setState(() => _birthTime = picked);
-  }
-
-  Future<void> _pickPlace() async {
-    final result = await showModalBottomSheet<BirthPlace>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.bgMid,
-      builder: (_) => const _CityPickerSheet(),
-    );
-    if (result != null) setState(() => _place = result);
+    _profile = widget.profile;
+    _calculate();
   }
 
   Future<void> _calculate() async {
-    final place = _effectivePlace;
-    if (_birthDate == null || place == null) return;
     setState(() {
       _isLoading = true;
       _error = null;
     });
-
     try {
-      // Если время неизвестно, берём полдень: планеты считаются с точностью
-      // до градуса, а Луна — с погрешностью, дома и асцендент не строятся.
-      final local = DateTime(
-        _birthDate!.year,
-        _birthDate!.month,
-        _birthDate!.day,
-        _timeKnown ? _birthTime.hour : 12,
-        _timeKnown ? _birthTime.minute : 0,
-      );
       final chart = await NatalChartService.calculate(
-        localBirth: local,
-        place: place,
-        system: _system,
-        timeKnown: _timeKnown,
+        localBirth: _profile.localBirth,
+        place: _profile.place,
+        system: _profile.houseSystem,
+        timeKnown: _profile.timeKnown,
       );
-      await _saveInput();
-      setState(() {
-        _chart = chart;
-        _editing = false;
-      });
+      if (!mounted) return;
+      setState(() => _chart = chart);
     } catch (e) {
-      setState(() => _error = 'Не удалось рассчитать карту: $e');
+      if (mounted) setState(() => _error = 'Не удалось рассчитать карту: $e');
     } finally {
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
-  String get _birthSummary {
-    final date = DateFormat('d MMMM y', 'ru').format(_birthDate!);
-    final time = _timeKnown
-        ? '${_birthTime.hour.toString().padLeft(2, '0')}:${_birthTime.minute.toString().padLeft(2, '0')}'
+  Future<void> _edit() async {
+    final updated = await Navigator.push<BirthProfile>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ProfileEditScreen(profiles: widget.profiles, profile: _profile),
+      ),
+    );
+    if (updated != null && mounted) {
+      setState(() => _profile = updated);
+      _calculate();
+    }
+  }
+
+  String get _summary {
+    final date = DateFormat('d MMMM y', 'ru').format(_profile.birthDate);
+    final time = _profile.timeKnown
+        ? '${_profile.hour.toString().padLeft(2, '0')}:${_profile.minute.toString().padLeft(2, '0')}'
         : 'время неизвестно';
-    return '$date, $time\n${_place?.name ?? ''}';
+    return '$date, $time\n${_profile.placeName}';
   }
 
   @override
   Widget build(BuildContext context) {
-    final showForm = _editing || _chart == null;
-
     return Scaffold(
       appBar: AppBar(
         backgroundColor: AppColors.bgDark,
-        title: Text('Натальная карта', style: Theme.of(context).textTheme.titleLarge),
+        title: Text(_profile.name, style: Theme.of(context).textTheme.titleLarge),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (showForm) _buildForm() else _buildSavedHeader(),
+            _buildHeader(),
+            if (_isLoading)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 40),
+                child: Center(child: CircularProgressIndicator(color: AppColors.gold)),
+              ),
             if (_error != null) ...[
               const SizedBox(height: 16),
               Text(_error!, style: const TextStyle(color: Colors.redAccent, fontSize: 13)),
             ],
-            if (_chart != null && !showForm) ..._buildChart(_chart!),
+            if (_chart != null && !_isLoading) ..._buildChart(_chart!),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildSavedHeader() {
+  Widget _buildHeader() {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -226,107 +119,13 @@ class _NatalChartScreenState extends State<NatalChartScreen> {
               children: [
                 const Text('Данные рождения', style: TextStyle(color: AppColors.textMuted, fontSize: 11)),
                 const SizedBox(height: 3),
-                Text(_birthSummary, style: const TextStyle(color: AppColors.textWarm, fontSize: 13, height: 1.4)),
+                Text(_summary, style: const TextStyle(color: AppColors.textWarm, fontSize: 13, height: 1.4)),
               ],
             ),
           ),
-          TextButton(
-            onPressed: () => setState(() => _editing = true),
-            child: const Text('Изменить'),
-          ),
+          TextButton(onPressed: _edit, child: const Text('Изменить')),
         ],
       ),
-    );
-  }
-
-  Widget _buildForm() {
-    final isManual = _place != null && _place!.timeZoneId == null;
-    final canCalculate = _birthDate != null && _place != null && !_isLoading;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Для полной карты с домами и асцендентом нужны дата, точное время и место рождения. Данные сохранятся только на этом телефоне.',
-          style: TextStyle(color: AppColors.textMuted, fontSize: 13),
-        ),
-        const SizedBox(height: 20),
-        _FieldTile(
-          label: 'Дата рождения',
-          value: _birthDate == null ? 'Не выбрана' : DateFormat('d MMMM y', 'ru').format(_birthDate!),
-          onTap: _pickDate,
-        ),
-        const SizedBox(height: 10),
-        _FieldTile(
-          label: 'Время рождения',
-          value: _timeKnown
-              ? '${_birthTime.hour.toString().padLeft(2, '0')}:${_birthTime.minute.toString().padLeft(2, '0')}'
-              : 'Неизвестно',
-          onTap: _timeKnown ? _pickTime : null,
-        ),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          dense: true,
-          activeColor: AppColors.gold,
-          title: const Text(
-            'Время рождения неизвестно',
-            style: TextStyle(color: AppColors.textMuted, fontSize: 12),
-          ),
-          subtitle: const Text(
-            'Тогда дома и асцендент не рассчитываются: без точного времени они были бы неверными.',
-            style: TextStyle(color: AppColors.textMuted, fontSize: 11),
-          ),
-          value: !_timeKnown,
-          onChanged: (value) => setState(() => _timeKnown = !value),
-        ),
-        const SizedBox(height: 6),
-        _FieldTile(
-          label: 'Место рождения',
-          value: _place?.name ?? 'Не выбрано',
-          onTap: _pickPlace,
-        ),
-        if (isManual) ...[
-          const SizedBox(height: 10),
-          _FieldTile(
-            label: 'Часовой пояс (UTC)',
-            value: _utcOffset >= 0 ? 'UTC+$_utcOffset' : 'UTC$_utcOffset',
-            onTap: _showUtcOffsetPicker,
-          ),
-        ] else if (_place != null) ...[
-          const SizedBox(height: 6),
-          Text(
-            'Часовой пояс определяется автоматически: ${_place!.timeZoneId} (с учётом летнего времени и исторических изменений).',
-            style: const TextStyle(color: AppColors.textMuted, fontSize: 11),
-          ),
-        ],
-        if (_timeKnown) ...[
-          const SizedBox(height: 10),
-          _FieldTile(
-            label: 'Система домов',
-            value: _system.label,
-            onTap: _showSystemPicker,
-          ),
-        ],
-        const SizedBox(height: 24),
-        SizedBox(
-          width: double.infinity,
-          child: ElevatedButton(
-            onPressed: canCalculate ? _calculate : null,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.gold,
-              foregroundColor: AppColors.bgDark,
-              padding: const EdgeInsets.symmetric(vertical: 14),
-            ),
-            child: _isLoading
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.bgDark),
-                  )
-                : const Text('Рассчитать'),
-          ),
-        ),
-      ],
     );
   }
 
@@ -356,14 +155,14 @@ class _NatalChartScreenState extends State<NatalChartScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Солнце в знаке ${sun.zodiacSign}',
+            Text('Солнце в знаке ${signGenitive[sun.signIndex]}',
                 style: const TextStyle(color: AppColors.goldBright, fontSize: 15)),
             const SizedBox(height: 4),
-            Text('Луна в знаке ${moon.zodiacSign}',
+            Text('Луна в знаке ${signGenitive[moon.signIndex]}',
                 style: const TextStyle(color: AppColors.goldBright, fontSize: 15)),
             if (asc != null) ...[
               const SizedBox(height: 4),
-              Text('Асцендент в знаке ${asc.zodiacSign}',
+              Text('Асцендент в знаке ${signGenitive[asc.signIndex]}',
                   style: const TextStyle(color: AppColors.goldBright, fontSize: 15)),
             ],
             const SizedBox(height: 8),
@@ -614,7 +413,7 @@ class _NatalChartScreenState extends State<NatalChartScreen> {
           Text.rich(
             TextSpan(children: [
               TextSpan(
-                text: 'В знаке ${p.zodiacSign}. ',
+                text: 'В знаке ${signGenitive[p.signIndex]}. ',
                 style: const TextStyle(color: AppColors.goldBright),
               ),
               TextSpan(text: planetInSign[p.planetName]?[p.signIndex] ?? ''),
@@ -757,6 +556,7 @@ class _NatalChartScreenState extends State<NatalChartScreen> {
                     style: const TextStyle(color: AppColors.textWarm, fontSize: 13),
                   ),
                 ),
+                const SizedBox(width: 8),
                 Text(
                   'орбис ${NatalChartService.formatDegrees(aspect.deviation)}',
                   style: const TextStyle(color: AppColors.textMuted, fontSize: 10),
@@ -904,11 +704,11 @@ class _NatalChartScreenState extends State<NatalChartScreen> {
         final ruler = found.first;
         final kind = rulers.length > 1 ? (i == 0 ? ' (традиционный)' : ' (современный)') : '';
         final where = ruler.house > 0
-            ? ' в ${ruler.house} доме (${houseThemes[ruler.house - 1]})'
+            ? ', в ${ruler.house} доме (${houseThemes[ruler.house - 1]})'
             : '';
         items.add(_keyItem(
           'Управитель асцендента$kind: ${ruler.planetName}',
-          '${ruler.planetName} стоит в знаке ${ruler.zodiacSign}$where. '
+          '${ruler.planetName} стоит в знаке ${signGenitive[ruler.signIndex]}$where. '
           'Это ключевая планета карты: сфера её дома показывает, куда направлена твоя жизненная энергия.',
         ));
       }
@@ -924,7 +724,7 @@ class _NatalChartScreenState extends State<NatalChartScreen> {
     bySign.forEach((signIndex, list) {
       if (list.length >= 3) {
         items.add(_keyItem(
-          'Скопление в знаке ${NatalChartService.zodiacSigns[signIndex]}: ${list.map((p) => p.planetName).join(', ')}',
+          'Скопление в знаке ${signGenitive[signIndex]}: ${list.map((p) => p.planetName).join(', ')}',
           'Несколько планет в одном знаке: черты этого знака выражены в тебе особенно сильно и окрашивают целые сферы жизни.',
         ));
       }
@@ -946,263 +746,5 @@ class _NatalChartScreenState extends State<NatalChartScreen> {
       const SizedBox(height: 12),
       ...items,
     ];
-  }
-
-  void _showUtcOffsetPicker() {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: AppColors.bgMid,
-      builder: (context) {
-        return SizedBox(
-          height: 300,
-          child: ListView.builder(
-            itemCount: 27,
-            itemBuilder: (context, index) {
-              final offset = index - 12;
-              return ListTile(
-                title: Text(
-                  offset >= 0 ? 'UTC+$offset' : 'UTC$offset',
-                  style: const TextStyle(color: AppColors.textWarm),
-                ),
-                onTap: () {
-                  setState(() => _utcOffset = offset);
-                  Navigator.pop(context);
-                },
-              );
-            },
-          ),
-        );
-      },
-    );
-  }
-
-  void _showSystemPicker() {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: AppColors.bgMid,
-      builder: (context) {
-        return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (final option in HouseSystemOption.values)
-                ListTile(
-                  title: Text(option.label, style: const TextStyle(color: AppColors.textWarm)),
-                  subtitle: Text(option.description,
-                      style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
-                  trailing: option == _system
-                      ? const Icon(Icons.check, color: AppColors.goldBright)
-                      : null,
-                  onTap: () {
-                    setState(() => _system = option);
-                    Navigator.pop(context);
-                  },
-                ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _FieldTile extends StatelessWidget {
-  final String label;
-  final String value;
-  final VoidCallback? onTap;
-  const _FieldTile({required this.label, required this.value, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final enabled = onTap != null;
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: AppColors.gold.withOpacity(enabled ? 0.3 : 0.12)),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(label, style: const TextStyle(color: AppColors.textMuted, fontSize: 13)),
-            Flexible(
-              child: Text(
-                value,
-                textAlign: TextAlign.right,
-                style: TextStyle(
-                  color: enabled ? AppColors.textWarm : AppColors.textMuted,
-                  fontSize: 13,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Окно выбора места рождения: поиск по встроенному списку городов
-/// или ввод собственных координат.
-class _CityPickerSheet extends StatefulWidget {
-  const _CityPickerSheet();
-
-  @override
-  State<_CityPickerSheet> createState() => _CityPickerSheetState();
-}
-
-class _CityPickerSheetState extends State<_CityPickerSheet> {
-  String _query = '';
-
-  String _norm(String s) => s.toLowerCase().replaceAll('ё', 'е');
-
-  Future<void> _enterManually() async {
-    final latController = TextEditingController();
-    final lonController = TextEditingController();
-
-    final result = await showDialog<BirthPlace>(
-      context: context,
-      builder: (dialogContext) {
-        String? error;
-        return StatefulBuilder(
-          builder: (context, setDialogState) => AlertDialog(
-            backgroundColor: AppColors.bgMid,
-            title: const Text('Свои координаты',
-                style: TextStyle(color: AppColors.textWarm, fontSize: 16)),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Координаты можно узнать на карте: зажми точку и скопируй числа. Север и восток — плюс, юг и запад — минус.',
-                  style: TextStyle(color: AppColors.textMuted, fontSize: 12),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: latController,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
-                  style: const TextStyle(color: AppColors.textWarm),
-                  decoration: const InputDecoration(labelText: 'Широта (например, 55.75)'),
-                ),
-                TextField(
-                  controller: lonController,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
-                  style: const TextStyle(color: AppColors.textWarm),
-                  decoration: const InputDecoration(labelText: 'Долгота (например, 37.62)'),
-                ),
-                if (error != null) ...[
-                  const SizedBox(height: 8),
-                  Text(error!, style: const TextStyle(color: Colors.redAccent, fontSize: 12)),
-                ],
-              ],
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext),
-                child: const Text('Отмена'),
-              ),
-              TextButton(
-                onPressed: () {
-                  final lat = double.tryParse(latController.text.trim().replaceAll(',', '.'));
-                  final lon = double.tryParse(lonController.text.trim().replaceAll(',', '.'));
-                  if (lat == null || lon == null || lat.abs() > 90 || lon.abs() > 180) {
-                    setDialogState(() => error =
-                        'Проверь числа: широта от -90 до 90, долгота от -180 до 180.');
-                    return;
-                  }
-                  Navigator.pop(
-                    dialogContext,
-                    BirthPlace(
-                      name: 'Координаты ${lat.toStringAsFixed(2)}, ${lon.toStringAsFixed(2)}',
-                      latitude: lat,
-                      longitude: lon,
-                      timeZoneId: null,
-                      fallbackOffset: 0,
-                    ),
-                  );
-                },
-                child: const Text('Готово'),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-
-    if (result != null && mounted) Navigator.pop(context, result);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final q = _norm(_query.trim());
-    final filtered = q.isEmpty
-        ? cities
-        : cities.where((c) => _norm(c.name).contains(q) || _norm(c.country).contains(q)).toList();
-
-    return SizedBox(
-      height: MediaQuery.of(context).size.height * 0.85,
-      child: Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-              child: TextField(
-                autofocus: false,
-                style: const TextStyle(color: AppColors.textWarm),
-                decoration: const InputDecoration(
-                  hintText: 'Найти город',
-                  prefixIcon: Icon(Icons.search, color: AppColors.textMuted),
-                ),
-                onChanged: (value) => setState(() => _query = value),
-              ),
-            ),
-            ListTile(
-              leading: const Icon(Icons.edit_location_alt_outlined, color: AppColors.goldBright),
-              title: const Text('Моего города нет — ввести координаты',
-                  style: TextStyle(color: AppColors.goldBright, fontSize: 14)),
-              onTap: _enterManually,
-            ),
-            const Divider(height: 1),
-            Expanded(
-              child: filtered.isEmpty
-                  ? const Center(
-                      child: Padding(
-                        padding: EdgeInsets.all(24),
-                        child: Text(
-                          'Такого города нет в списке. Нажми «Моего города нет» и введи координаты.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: AppColors.textMuted, fontSize: 13),
-                        ),
-                      ),
-                    )
-                  : ListView.builder(
-                      itemCount: filtered.length,
-                      itemBuilder: (context, index) {
-                        final city = filtered[index];
-                        return ListTile(
-                          title: Text(city.name, style: const TextStyle(color: AppColors.textWarm)),
-                          subtitle: Text(city.country,
-                              style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
-                          onTap: () => Navigator.pop(
-                            context,
-                            BirthPlace(
-                              name: '${city.name}, ${city.country}',
-                              latitude: city.lat,
-                              longitude: city.lon,
-                              timeZoneId: city.tz,
-                              fallbackOffset: city.offset,
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 }
