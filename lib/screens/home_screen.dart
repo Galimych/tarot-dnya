@@ -12,7 +12,7 @@ import 'history_screen.dart';
 import 'spreads_screen.dart';
 import 'collection_screen.dart';
 import 'monthly_card_screen.dart';
-import 'natal_chart_screen.dart';
+import 'profiles_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   final StorageService storage;
@@ -348,7 +348,7 @@ class _BottomNav extends StatelessWidget {
             icon: const Icon(Icons.nightlight_round, color: AppColors.goldBright, size: 22),
             onPressed: () => Navigator.push(
               context,
-              MaterialPageRoute(builder: (_) => const NatalChartScreen()),
+              MaterialPageRoute(builder: (_) => const ProfilesScreen()),
             ),
           ),
           IconButton(
