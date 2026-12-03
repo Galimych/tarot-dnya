@@ -85,6 +85,10 @@ class _SynastryScreenState extends State<SynastryScreen> {
   }
 
   Widget _buildContent(SynastryResult r) {
+    final missingTime = <String>[
+      if (!r.firstHasAngles) widget.first.name,
+      if (!r.secondHasAngles) widget.second.name,
+    ];
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
       child: Column(
@@ -140,12 +144,12 @@ class _SynastryScreenState extends State<SynastryScreen> {
           const SizedBox(height: 12),
           for (final c in r.categories) _buildCategory(c),
 
-          if (!r.anglesIncluded)
-            const Padding(
-              padding: EdgeInsets.only(top: 4, bottom: 4),
+          if (missingTime.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 4, bottom: 4),
               child: Text(
-                'У одного из вас неизвестно время рождения, поэтому связи с Асцендентом и Серединой неба не учтены.',
-                style: TextStyle(color: AppColors.textMuted, fontSize: 11, fontStyle: FontStyle.italic),
+                'Время рождения неизвестно у: ${missingTime.join(', ')}. Асцендент и Середина неба этих карт не учитываются, а положение Луны приблизительное.',
+                style: const TextStyle(color: AppColors.textMuted, fontSize: 11, fontStyle: FontStyle.italic),
               ),
             ),
 
@@ -230,7 +234,7 @@ class _SynastryScreenState extends State<SynastryScreen> {
   }
 
   Widget _buildAspect(SynastryAspect a) {
-    final tight = a.deviation < 1.0;
+    final tight = a.deviation < 1.0 && !a.approximate;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Container(
@@ -267,6 +271,11 @@ class _SynastryScreenState extends State<SynastryScreen> {
               const SizedBox(height: 4),
               const Text('Точный аспект: влияние выражено особенно сильно.',
                   style: TextStyle(color: AppColors.goldBright, fontSize: 11, fontStyle: FontStyle.italic)),
+            ],
+            if (a.approximate) ...[
+              const SizedBox(height: 4),
+              const Text('Положение Луны приблизительное: время рождения неизвестно.',
+                  style: TextStyle(color: AppColors.textMuted, fontSize: 11, fontStyle: FontStyle.italic)),
             ],
           ],
         ),
