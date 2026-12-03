@@ -12,6 +12,10 @@ class SynastryAspect {
   final double importance;
   final String key;
 
+  /// true, если в аспекте участвует Луна человека с неизвестным временем
+  /// рождения: её положение приблизительное (до нескольких градусов).
+  final bool approximate;
+
   const SynastryAspect({
     required this.a,
     required this.b,
@@ -19,6 +23,7 @@ class SynastryAspect {
     required this.deviation,
     required this.importance,
     required this.key,
+    this.approximate = false,
   });
 
   bool get isSoft => type.angle.round() == 60 || type.angle.round() == 120;
@@ -40,7 +45,10 @@ class SynastryResult {
   final List<SynastryAspect> strengths;
   final List<SynastryAspect> challenges;
   final List<SynastryAspect> all;
-  final bool anglesIncluded;
+
+  /// Известно ли время рождения (а значит, есть ли Асцендент и MC) у каждого.
+  final bool firstHasAngles;
+  final bool secondHasAngles;
 
   const SynastryResult({
     required this.categories,
@@ -49,7 +57,8 @@ class SynastryResult {
     required this.strengths,
     required this.challenges,
     required this.all,
-    required this.anglesIncluded,
+    required this.firstHasAngles,
+    required this.secondHasAngles,
   });
 }
 
@@ -165,6 +174,10 @@ class SynastryService {
       if (second.midheaven != null) second.midheaven!,
     ];
 
+    // Без времени рождения карта считается на полдень: Луна приблизительная.
+    final approxA = !first.hasHouses;
+    final approxB = !second.hasHouses;
+
     final found = <SynastryAspect>[];
     for (final pa in pointsA) {
       for (final pb in pointsB) {
@@ -181,13 +194,17 @@ class SynastryService {
           if (deviation <= orbMax) {
             final wa = _weights[pa.planetName] ?? 0.5;
             final wb = _weights[pb.planetName] ?? 0.5;
+            final approximate = (approxA && pa.planetName == 'Луна') ||
+                (approxB && pb.planetName == 'Луна');
             found.add(SynastryAspect(
               a: pa,
               b: pb,
               type: type,
               deviation: deviation,
-              importance: sqrt(wa * wb) * (1 - deviation / orbMax),
+              // Приблизительные аспекты Луны вносят меньший вклад.
+              importance: sqrt(wa * wb) * (1 - deviation / orbMax) * (approximate ? 0.6 : 1.0),
               key: synastryPairKey(pa.planetName, pb.planetName),
+              approximate: approximate,
             ));
             break;
           }
@@ -240,7 +257,8 @@ class SynastryService {
       strengths: strengths,
       challenges: challenges,
       all: significant.take(24).toList(),
-      anglesIncluded: first.hasHouses && second.hasHouses,
+      firstHasAngles: first.hasHouses,
+      secondHasAngles: second.hasHouses,
     );
   }
 }
