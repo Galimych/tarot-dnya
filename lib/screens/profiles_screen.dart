@@ -255,7 +255,11 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${DateFormat('d MMMM y', 'ru').format(p.birthDate)} · ${p.placeName}',
+                      DateFormat('d MMMM y', 'ru').format(p.birthDate),
+                      style: const TextStyle(color: AppColors.textMuted, fontSize: 11),
+                    ),
+                    Text(
+                      p.placeName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(color: AppColors.textMuted, fontSize: 11),
