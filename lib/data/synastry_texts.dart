@@ -106,6 +106,20 @@ const Map<String, String> synastryHard = {
   'Сатурн|Сатурн': 'Разные представления о долге и порядке: нужны чёткие договорённости.',
 };
 
+/// Роли планет в творительном падеже: «связь … с воображением и интуицией».
+const Map<String, String> _roleInstrumental = {
+  'Солнце': 'личностью и волей',
+  'Луна': 'чувствами и потребностями',
+  'Меркурий': 'мышлением и речью',
+  'Венера': 'любовью и вкусом',
+  'Марс': 'энергией и действием',
+  'Юпитер': 'ростом и удачей',
+  'Сатурн': 'дисциплиной и ограничениями',
+  'Уран': 'свободой и переменами',
+  'Нептун': 'воображением и интуицией',
+  'Плутон': 'силой и трансформацией',
+};
+
 const String synastryConjunctionPrefix = 'Эти стороны сливаются в вас двоих. ';
 
 /// Текст аспекта между картами двух людей.
@@ -149,8 +163,8 @@ String synastryDescription(String aName, String bName, String typeName) {
 
   // Запасной текст для пар без собственного описания.
   final roleA = planetRole[parts.first] ?? 'планеты';
-  final roleB = planetRole[parts.last] ?? 'планеты';
-  final head = 'Связь $roleA и $roleB между вами: ';
+  final roleB = _roleInstrumental[parts.last] ?? 'планетой';
+  final head = 'Связь $roleA с $roleB между вами: ';
   if (soft) return '${head}влияние поддерживает и облегчает общение.';
   if (hard) return '${head}влияние создаёт напряжение и требует осознанности.';
   return '${head}влияния сливаются и усиливают друг друга.';
@@ -209,9 +223,9 @@ const List<SynastryCategoryText> synastryCategoryTexts = [
 ];
 
 String synastryLabel(int percent) {
-  if (percent >= 80) return 'сильная гармония';
-  if (percent >= 65) return 'хорошая совместимость';
-  if (percent >= 50) return 'смешанные влияния';
-  if (percent >= 35) return 'много напряжения';
+  if (percent >= 75) return 'сильная гармония';
+  if (percent >= 60) return 'хорошая совместимость';
+  if (percent >= 45) return 'смешанные влияния';
+  if (percent >= 30) return 'отношения требуют работы';
   return 'непростая связь';
 }
