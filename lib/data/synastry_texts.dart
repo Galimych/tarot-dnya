@@ -151,8 +151,8 @@ String synastryDescription(String aName, String bName, String typeName) {
           : 'расхождения в целях и представлениях об успехе.');
     }
     return head + (isAsc
-        ? 'сильное первое впечатление, вы заметно действуете друг на друга.'
-        : 'сильное влияние на цели и карьеру друг друга.');
+        ? 'сильное первое впечатление: этот человек сразу заметен.'
+        : 'сильное влияние на цели, призвание и репутацию.');
   }
 
   final isConj = !soft && !hard;
@@ -165,9 +165,9 @@ String synastryDescription(String aName, String bName, String typeName) {
   final roleA = planetRole[parts.first] ?? 'планеты';
   final roleB = _roleInstrumental[parts.last] ?? 'планетой';
   final head = 'Связь $roleA с $roleB между вами: ';
-  if (soft) return '${head}влияние поддерживает и облегчает общение.';
-  if (hard) return '${head}влияние создаёт напряжение и требует осознанности.';
-  return '${head}влияния сливаются и усиливают друг друга.';
+  if (soft) return '${head}эти стороны поддерживают друг друга.';
+  if (hard) return '${head}эти стороны создают напряжение и требуют осознанности.';
+  return '${head}эти стороны сливаются и усиливают друг друга.';
 }
 
 // ───────────── Сферы совместимости ─────────────
