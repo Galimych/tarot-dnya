@@ -35,7 +35,21 @@ class SynastryCategory {
   final String name;
   final double score; // 0..100
   final String text;
-  const SynastryCategory(this.name, this.score, this.text);
+
+  /// false, если между картами нет ни одного аспекта этой сферы: тогда
+  /// оценки нет, и в общий индекс сфера не входит.
+  final bool hasData;
+
+  /// Сколько аспектов учтено в этой сфере.
+  final int aspectCount;
+
+  const SynastryCategory(
+    this.name,
+    this.score,
+    this.text, {
+    this.hasData = true,
+    this.aspectCount = 0,
+  });
 }
 
 class SynastryResult {
@@ -215,16 +229,19 @@ class SynastryService {
 
     // Сферы совместимости.
     final categories = <SynastryCategory>[];
-    var overall = 0.0;
+    var weightedSum = 0.0;
+    var shareSum = 0.0;
     for (var i = 0; i < _categoryPairs.length; i++) {
       final pairs = _categoryPairs[i];
       final texts = synastryCategoryTexts[i];
       var raw = 0.0;
       var any = false;
+      var count = 0;
       for (final aspect in found) {
         final weight = pairs[aspect.key];
         if (weight == null) continue;
         any = true;
+        count++;
         raw += aspect.importance * weight * _sign(aspect);
       }
       final score = any ? 50 + 45 * _tanh(raw / 1.6) : 50.0;
@@ -235,9 +252,14 @@ class SynastryService {
               : score >= 40
                   ? texts.mixed
                   : texts.low;
-      categories.add(SynastryCategory(texts.name, score, text));
-      overall += score * _categoryShare[i];
+      categories.add(SynastryCategory(texts.name, score, text, hasData: any, aspectCount: count));
+      // Сфера без аспектов в общий индекс не входит (иначе она тянула бы его к 50).
+      if (any) {
+        weightedSum += score * _categoryShare[i];
+        shareSum += _categoryShare[i];
+      }
     }
+    final overall = shareSum > 0 ? weightedSum / shareSum : 50.0;
     final percent = overall.round().clamp(5, 98).toInt();
 
     final significant = found.where((a) => a.importance >= 0.12).toList();
@@ -256,7 +278,7 @@ class SynastryService {
       label: synastryLabel(percent),
       strengths: strengths,
       challenges: challenges,
-      all: significant.take(24).toList(),
+      all: found,
       firstHasAngles: first.hasHouses,
       secondHasAngles: second.hasHouses,
     );
