@@ -85,6 +85,8 @@ class _SynastryScreenState extends State<SynastryScreen> {
   }
 
   Widget _buildContent(SynastryResult r) {
+    final shown = {...r.strengths, ...r.challenges};
+    final remaining = r.all.where((a) => !shown.contains(a)).toList();
     final missingTime = <String>[
       if (!r.firstHasAngles) widget.first.name,
       if (!r.secondHasAngles) widget.second.name,
@@ -174,20 +176,22 @@ class _SynastryScreenState extends State<SynastryScreen> {
             ),
           ],
 
-          // Все аспекты.
-          if (r.all.length > r.strengths.length + r.challenges.length) ...[
+          // Остальные аспекты: всё, что найдено между картами и не вошло в списки выше.
+          if (remaining.isNotEmpty) ...[
             const SizedBox(height: 16),
             TextButton(
               onPressed: () => setState(() => _showAll = !_showAll),
-              child: Text(_showAll ? 'Скрыть все аспекты' : 'Показать все аспекты (${r.all.length})'),
+              child: Text(_showAll
+                  ? 'Скрыть остальные аспекты'
+                  : 'Показать остальные аспекты (${remaining.length})'),
             ),
-            if (_showAll) ...[for (final a in r.all) _buildAspect(a)],
+            if (_showAll) ...[for (final a in remaining) _buildAspect(a)],
           ],
 
           // Как считается.
           const SizedBox(height: 20),
-          const Text(
-            'Как считается индекс. Мы находим аспекты между планетами и осями ваших карт и распределяем их по пяти сферам. Мягкие аспекты (трин, секстиль) повышают оценку, напряжённые (квадрат, оппозиция) понижают, соединение зависит от планет. Чем точнее аспект и важнее планеты, тем сильнее его вклад. Планеты Уран, Нептун и Плутон между собой не учитываются: они общие для целых поколений.',
+          Text(
+            'Как считается индекс. Между вашими картами найдено аспектов: ${r.all.length}. Мы распределяем их по пяти сферам. Мягкие аспекты (трин, секстиль) повышают оценку, напряжённые (квадрат, оппозиция) понижают, соединение зависит от планет. Чем точнее аспект и важнее планеты, тем сильнее его вклад. Планеты Уран, Нептун и Плутон между собой не учитываются: они общие для целых поколений.',
             style: TextStyle(color: AppColors.textMuted, fontSize: 11, height: 1.45),
           ),
           const SizedBox(height: 8),
@@ -212,15 +216,18 @@ class _SynastryScreenState extends State<SynastryScreen> {
               Expanded(
                 child: Text(c.name, style: const TextStyle(color: AppColors.textWarm, fontSize: 14)),
               ),
-              Text('${c.score.round()}%',
-                  style: const TextStyle(color: AppColors.goldBright, fontSize: 13)),
+              Text(c.hasData ? '${c.score.round()}%' : 'нет данных',
+                  style: TextStyle(
+                    color: c.hasData ? AppColors.goldBright : AppColors.textMuted,
+                    fontSize: 13,
+                  )),
             ],
           ),
           const SizedBox(height: 6),
           ClipRRect(
             borderRadius: BorderRadius.circular(6),
             child: LinearProgressIndicator(
-              value: (c.score / 100).clamp(0.0, 1.0).toDouble(),
+              value: c.hasData ? (c.score / 100).clamp(0.0, 1.0).toDouble() : 0.0,
               minHeight: 8,
               backgroundColor: Colors.white.withOpacity(0.07),
               valueColor: AlwaysStoppedAnimation(_scoreColor(c.score)),
@@ -228,6 +235,12 @@ class _SynastryScreenState extends State<SynastryScreen> {
           ),
           const SizedBox(height: 6),
           Text(c.text, style: const TextStyle(color: AppColors.textMuted, fontSize: 12, height: 1.4)),
+          if (c.hasData)
+            Padding(
+              padding: const EdgeInsets.only(top: 3),
+              child: Text('Учтено аспектов: ${c.aspectCount}',
+                  style: const TextStyle(color: AppColors.textMuted, fontSize: 10)),
+            ),
         ],
       ),
     );
