@@ -129,13 +129,55 @@ class _NatalChartScreenState extends State<NatalChartScreen> {
     );
   }
 
+  String _signSummary(NatalChart chart, PlanetPosition p) {
+    final uncertain = chart.uncertainSigns[p.planetName];
+    return uncertain != null
+        ? '${p.planetName}: $uncertain'
+        : '${p.planetName} в знаке ${signGenitive[p.signIndex]}';
+  }
+
+  String _signLabel(PlanetPosition p) {
+    final uncertain = _chart?.uncertainSigns[p.planetName];
+    if (uncertain == null) return 'В знаке ${signGenitive[p.signIndex]}. ';
+    return 'Знак зависит от времени рождения ($uncertain). Для полудня: в знаке ${signGenitive[p.signIndex]}. ';
+  }
+
+  /// Текст про преобладающую стихию; при ничьей описываются все лидеры.
+  String _dominantText(List<int> leaders) {
+    if (leaders.length == 1) return elementMeaning[leaders.first];
+    final names = leaders.map((i) => elementNames[i]).join(' и ');
+    final parts = leaders.map((i) {
+      final text = elementMeaning[i];
+      final cut = text.indexOf(': ');
+      return '${elementNames[i]}: ${cut >= 0 ? text.substring(cut + 2) : text}';
+    }).join(' ');
+    return 'Поровну лидируют: $names. $parts';
+  }
+
+  String _modalityText(List<int> leaders) {
+    if (leaders.length == 1) return modalityMeaning[leaders.first];
+    final names = leaders.map((i) => modalityNames[i].toLowerCase()).join(' и ');
+    final parts = leaders.map((i) {
+      final text = modalityMeaning[i];
+      final cut = text.indexOf(': ');
+      return '${modalityNames[i]}: ${cut >= 0 ? text.substring(cut + 2) : text}';
+    }).join(' ');
+    return 'Поровну лидируют: $names. $parts';
+  }
+
   List<Widget> _buildChart(NatalChart chart) {
     final sun = chart.planets[0];
     final moon = chart.planets[1];
     final asc = chart.ascendant;
     final mc = chart.midheaven;
-    final dominant = chart.dominantElement;
     final maxCount = chart.elementCounts.reduce((a, b) => a > b ? a : b);
+    // Если несколько стихий делят первое место, выделяем и описываем все.
+    final dominantList = [
+      for (var i = 0; i < 4; i++)
+        if (chart.elementCounts[i] == maxCount) i,
+    ];
+    final uncertainText =
+        chart.uncertainSigns.entries.map((e) => '${e.key} — ${e.value}').join('; ');
     final hasRetro = chart.planets.any((p) => p.retrograde) ||
         chart.extras.any((p) => p.retrograde);
 
@@ -155,10 +197,10 @@ class _NatalChartScreenState extends State<NatalChartScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Солнце в знаке ${signGenitive[sun.signIndex]}',
+            Text(_signSummary(chart, sun),
                 style: const TextStyle(color: AppColors.goldBright, fontSize: 15)),
             const SizedBox(height: 4),
-            Text('Луна в знаке ${signGenitive[moon.signIndex]}',
+            Text(_signSummary(chart, moon),
                 style: const TextStyle(color: AppColors.goldBright, fontSize: 15)),
             if (asc != null) ...[
               const SizedBox(height: 4),
@@ -175,6 +217,14 @@ class _NatalChartScreenState extends State<NatalChartScreen> {
           ],
         ),
       ),
+
+      if (chart.uncertainSigns.isNotEmpty) ...[
+        const SizedBox(height: 10),
+        Text(
+          'Время рождения неизвестно, поэтому знак этих планет определяется неоднозначно: $uncertainText. Укажи время рождения, и карта станет точной.',
+          style: const TextStyle(color: AppColors.textMuted, fontSize: 11, fontStyle: FontStyle.italic, height: 1.4),
+        ),
+      ],
 
       // Оси карты.
       if (asc != null && mc != null) ...[
@@ -225,7 +275,7 @@ class _NatalChartScreenState extends State<NatalChartScreen> {
                     minHeight: 8,
                     backgroundColor: Colors.white.withOpacity(0.07),
                     valueColor: AlwaysStoppedAnimation(
-                      i == dominant ? AppColors.gold : AppColors.indigo,
+                      dominantList.contains(i) ? AppColors.gold : AppColors.indigo,
                     ),
                   ),
                 ),
@@ -237,8 +287,16 @@ class _NatalChartScreenState extends State<NatalChartScreen> {
           ),
         ),
       const SizedBox(height: 4),
-      Text(elementMeaning[dominant],
+      Text(_dominantText(dominantList),
           style: const TextStyle(color: AppColors.textMuted, fontSize: 12, height: 1.4)),
+      if (chart.uncertainSigns.isNotEmpty)
+        const Padding(
+          padding: EdgeInsets.only(top: 6),
+          child: Text(
+            'Баланс приблизительный: знак Луны (а иногда и Солнца) зависит от времени рождения.',
+            style: TextStyle(color: AppColors.textMuted, fontSize: 11, fontStyle: FontStyle.italic),
+          ),
+        ),
       ..._buildModalities(chart),
 
       // Планеты.
@@ -413,7 +471,7 @@ class _NatalChartScreenState extends State<NatalChartScreen> {
           Text.rich(
             TextSpan(children: [
               TextSpan(
-                text: 'В знаке ${signGenitive[p.signIndex]}. ',
+                text: _signLabel(p),
                 style: const TextStyle(color: AppColors.goldBright),
               ),
               TextSpan(text: planetInSign[p.planetName]?[p.signIndex] ?? ''),
@@ -534,7 +592,11 @@ class _NatalChartScreenState extends State<NatalChartScreen> {
   }
 
   Widget _buildAspectTile(ChartAspect aspect) {
-    final isTight = aspect.deviation < 1.0;
+    // При неизвестном времени рождения Луна определена только приблизительно.
+    final moonApprox = (aspect.a.planetName == 'Луна' || aspect.b.planetName == 'Луна') &&
+        _chart != null &&
+        !_chart!.hasHouses;
+    final isTight = aspect.deviation < 1.0 && !moonApprox;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Container(
@@ -573,6 +635,13 @@ class _NatalChartScreenState extends State<NatalChartScreen> {
               const Text(
                 'Точный аспект: его влияние выражено особенно сильно.',
                 style: TextStyle(color: AppColors.goldBright, fontSize: 11, fontStyle: FontStyle.italic),
+              ),
+            ],
+            if (moonApprox) ...[
+              const SizedBox(height: 4),
+              const Text(
+                'Положение Луны приблизительное: время рождения неизвестно.',
+                style: TextStyle(color: AppColors.textMuted, fontSize: 11, fontStyle: FontStyle.italic),
               ),
             ],
           ],
@@ -634,11 +703,11 @@ class _NatalChartScreenState extends State<NatalChartScreen> {
     for (final p in chart.planets) {
       counts[p.signIndex % 3]++;
     }
-    var dominant = 0;
-    for (var i = 1; i < 3; i++) {
-      if (counts[i] > counts[dominant]) dominant = i;
-    }
     final maxCount = counts.reduce((a, b) => a > b ? a : b);
+    final dominantList = [
+      for (var i = 0; i < 3; i++)
+        if (counts[i] == maxCount) i,
+    ];
 
     return [
       const SizedBox(height: 22),
@@ -662,7 +731,7 @@ class _NatalChartScreenState extends State<NatalChartScreen> {
                     minHeight: 8,
                     backgroundColor: Colors.white.withOpacity(0.07),
                     valueColor: AlwaysStoppedAnimation(
-                      i == dominant ? AppColors.gold : AppColors.indigo,
+                      dominantList.contains(i) ? AppColors.gold : AppColors.indigo,
                     ),
                   ),
                 ),
@@ -673,7 +742,7 @@ class _NatalChartScreenState extends State<NatalChartScreen> {
           ),
         ),
       const SizedBox(height: 4),
-      Text(modalityMeaning[dominant],
+      Text(_modalityText(dominantList),
           style: const TextStyle(color: AppColors.textMuted, fontSize: 12, height: 1.4)),
     ];
   }
