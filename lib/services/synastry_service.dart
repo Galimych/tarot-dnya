@@ -172,6 +172,7 @@ class SynastryService {
     if (aspect.type.angle.round() == 120) return 1.0;
     if (aspect.type.angle.round() == 60) return 0.7;
     if (aspect.isHard) return aspect.key == 'Венера|Марс' ? -0.1 : -0.6;
+    if (aspect.key == 'Венера|Марс' || aspect.key == 'Марс|Юпитер') return 0.8;
     const heavy = {'Сатурн', 'Марс', 'Плутон'};
     return aspect.key.split('|').any((p) => heavy.contains(p)) ? 0.2 : 0.8;
   }
