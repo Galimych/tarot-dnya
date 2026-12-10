@@ -97,6 +97,10 @@ class NatalChart {
   final List<ChartAspect> aspects;
   final List<String> warnings; // что не удалось рассчитать и почему
 
+  /// Планеты, чей знак при неизвестном времени рождения зависит от часа
+  /// рождения (планета: «Телец или Близнецы»).
+  final Map<String, String> uncertainSigns;
+
   const NatalChart({
     required this.planets,
     required this.extras,
@@ -108,6 +112,7 @@ class NatalChart {
     required this.elementCounts,
     required this.aspects,
     this.warnings = const [],
+    this.uncertainSigns = const {},
   });
 
   bool get hasHouses => houseCusps != null && ascendant != null;
@@ -418,6 +423,21 @@ class NatalChartService {
       elements[p.signIndex % 4]++;
     }
 
+    // Если время рождения неизвестно, знак быстрых планет (особенно Луны, а у
+    // границы знаков и Солнца) может зависеть от часа рождения. Проверяем,
+    // меняется ли знак за местные сутки целиком.
+    final uncertain = <String, String>{};
+    if (!timeKnown) {
+      final day = localBirth;
+      final jdStart = _julianDay(_toUtc(DateTime(day.year, day.month, day.day, 0, 0), place));
+      final jdEnd = _julianDay(_toUtc(DateTime(day.year, day.month, day.day, 23, 59), place));
+      for (final (body, name, _, _) in _planets) {
+        final s0 = (_longitude(jdStart, body) / 30).floor() % 12;
+        final s1 = (_longitude(jdEnd, body) / 30).floor() % 12;
+        if (s0 != s1) uncertain[name] = '${zodiacSigns[s0]} или ${zodiacSigns[s1]}';
+      }
+    }
+
     return NatalChart(
       planets: planets,
       extras: extras,
@@ -429,6 +449,7 @@ class NatalChartService {
       elementCounts: elements,
       aspects: _findAspects([...planets, if (asc != null) asc, if (mc != null) mc]),
       warnings: warnings,
+      uncertainSigns: uncertain,
     );
   }
 
