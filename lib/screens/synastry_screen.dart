@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
+import '../data/app_links.dart';
 import '../data/synastry_texts.dart';
 import '../models/birth_profile.dart';
 import '../services/natal_chart_service.dart';
@@ -54,8 +55,7 @@ class _SynastryScreenState extends State<SynastryScreen> {
     final best = [...r.categories]..sort((x, y) => y.score.compareTo(x.score));
     return 'Совместимость: ${widget.first.name} и ${widget.second.name} — ${r.overall}% (${r.label}).\n'
         'Сильнее всего: ${best.first.name.toLowerCase()} (${best.first.score.round()}%).\n'
-        'Проверь свою пару в приложении «Таро дня»: '
-        'https://www.rustore.ru/catalog/app/com.galimych.tarot_dnya';
+        'Проверь свою пару в приложении «Таро дня»: $appStoreUrl';
   }
 
   Color _scoreColor(double score) {
