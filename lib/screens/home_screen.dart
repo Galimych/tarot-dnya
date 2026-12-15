@@ -12,6 +12,7 @@ import 'history_screen.dart';
 import 'spreads_screen.dart';
 import 'collection_screen.dart';
 import 'monthly_card_screen.dart';
+import '../data/app_links.dart';
 import 'profiles_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -142,7 +143,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void _share() {
     if (_card == null) return;
     Share.share(
-      '${_card!.name}\n\n"${_card!.keyMessage}"\n\nМоя карта дня в приложении «Таро дня»',
+      '${_card!.name}\n\n"${_card!.keyMessage}"\n\nМоя карта дня в приложении «Таро дня»\n$appStoreUrl',
     );
   }
 
