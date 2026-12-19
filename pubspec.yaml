@@ -1,7 +1,7 @@
 name: tarot_dnya
 description: "Таро дня — ежедневные карты и предсказания"
 publish_to: 'none'
-version: 1.0.0+47
+version: 1.0.0+48
 
 environment:
   sdk: '>=3.3.0 <4.0.0'
@@ -56,6 +56,7 @@ flutter:
   assets:
     - assets/fonts/OFL_NunitoSans.txt
     - assets/fonts/OFL_CormorantGaramond.txt
+    - assets/cards/
 
 # Версии плагина хранилища 2.4.26+ (Kotlin Pigeon) на нашей сборке падают при
 # запуске с NoSuchMethodError. Берём последнюю версию старой реализации.
