@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:share_plus/share_plus.dart';
 import '../data/cards_data.dart';
 import '../models/tarot_card.dart';
 import '../services/ads_service.dart';
@@ -12,9 +11,9 @@ import 'history_screen.dart';
 import 'spreads_screen.dart';
 import 'collection_screen.dart';
 import 'monthly_card_screen.dart';
-import '../data/app_links.dart';
 import '../widgets/starfield_background.dart';
 import 'profiles_screen.dart';
+import 'share_card_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   final StorageService storage;
@@ -143,8 +142,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _share() {
     if (_card == null) return;
-    Share.share(
-      '${_card!.name}\n\n"${_card!.keyMessage}"\n\nМоя карта дня в приложении «Таро дня»\n$appStoreUrl',
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => ShareCardScreen(card: _card!)),
     );
   }
 
