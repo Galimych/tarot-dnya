@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import '../models/tarot_card.dart';
 import '../services/storage_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/tarot_card_art.dart';
 
 class HistoryScreen extends StatefulWidget {
   final StorageService storage;
@@ -133,21 +134,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     ),
                     child: Row(
                       children: [
-                        Container(
-                          width: 40,
-                          height: 58,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(
-                              color: isToday ? AppColors.gold : AppColors.textMuted,
-                            ),
-                            gradient: const LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: [AppColors.cardGradientTop, AppColors.cardGradientBottom],
-                            ),
-                          ),
-                        ),
+                        TarotCardArt(number: entry.card.number, width: 44, glow: false),
                         const SizedBox(width: 14),
                         Expanded(
                           child: Column(

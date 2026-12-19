@@ -13,6 +13,7 @@ import 'spreads_screen.dart';
 import 'collection_screen.dart';
 import 'monthly_card_screen.dart';
 import '../data/app_links.dart';
+import '../widgets/starfield_background.dart';
 import 'profiles_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -162,7 +163,8 @@ class _HomeScreenState extends State<HomeScreen> {
     }
 
     return Scaffold(
-      body: SafeArea(
+      body: StarfieldBackground(
+        child: SafeArea(
         child: Column(
           children: [
             Padding(
@@ -319,6 +321,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             _BottomNav(storage: widget.storage),
           ],
+        ),
         ),
       ),
     );

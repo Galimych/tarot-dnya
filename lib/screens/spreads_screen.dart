@@ -5,6 +5,7 @@ import '../models/tarot_card.dart';
 import '../services/ads_service.dart';
 import '../services/storage_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/tarot_card_art.dart';
 
 class SpreadsScreen extends StatelessWidget {
   final StorageService storage;
@@ -256,7 +257,13 @@ class _SpreadResultScreenState extends State<_SpreadResultScreen> {
               color: Colors.white.withOpacity(0.03),
               border: Border.all(color: AppColors.gold.withOpacity(0.25)),
             ),
-            child: Column(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TarotCardArt(number: card.number, width: 84, glow: false),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
@@ -267,6 +274,9 @@ class _SpreadResultScreenState extends State<_SpreadResultScreen> {
                 Text(card.name, style: const TextStyle(color: AppColors.textWarm, fontSize: 15)),
                 const SizedBox(height: 6),
                 Text(text, style: const TextStyle(color: AppColors.textMuted, fontSize: 13, height: 1.5)),
+              ],
+            ),
+                ),
               ],
             ),
           );

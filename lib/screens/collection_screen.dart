@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../data/cards_data.dart';
+import '../models/tarot_card.dart';
 import '../services/storage_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/tarot_card_art.dart';
 
 class CollectionScreen extends StatelessWidget {
   final StorageService storage;
@@ -65,13 +67,16 @@ class CollectionScreen extends StatelessWidget {
                 crossAxisCount: 4,
                 mainAxisSpacing: 10,
                 crossAxisSpacing: 10,
-                childAspectRatio: 0.62,
+                childAspectRatio: 0.5674,
               ),
               itemCount: allCards.length,
               itemBuilder: (context, index) {
                 final card = allCards[index];
                 final isOpen = discovered.contains(card.number);
-                return _CollectionCell(isOpen: isOpen, cardName: isOpen ? card.name : null);
+                return GestureDetector(
+                  onTap: isOpen ? () => _showCard(context, card) : null,
+                  child: _CollectionCell(number: card.number, isOpen: isOpen),
+                );
               },
             ),
           ),
@@ -82,49 +87,60 @@ class CollectionScreen extends StatelessWidget {
 }
 
 class _CollectionCell extends StatelessWidget {
+  final int number;
   final bool isOpen;
-  final String? cardName;
-  const _CollectionCell({required this.isOpen, required this.cardName});
+  const _CollectionCell({required this.number, required this.isOpen});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: isOpen ? AppColors.gold : AppColors.textMuted.withOpacity(0.25),
-          width: isOpen ? 1.4 : 1,
-        ),
-        gradient: isOpen
-            ? const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [AppColors.cardGradientTop, AppColors.cardGradientBottom],
-              )
-            : null,
-        color: isOpen ? null : Colors.white.withOpacity(0.02),
-      ),
-      padding: const EdgeInsets.all(4),
-      alignment: Alignment.center,
-      child: isOpen
-          ? Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.auto_awesome, color: AppColors.goldBright, size: 14),
-                const SizedBox(height: 4),
-                Text(
-                  cardName ?? '',
-                  textAlign: TextAlign.center,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: AppColors.textWarm, fontSize: 9),
-                ),
-              ],
-            )
-          : Text(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        if (isOpen) {
+          return TarotCardArt(number: number, width: width, glow: false);
+        }
+        return Stack(
+          alignment: Alignment.center,
+          children: [
+            Opacity(opacity: 0.28, child: CardBackArt(width: width, pulse: 0)),
+            Text(
               '?',
-              style: TextStyle(color: AppColors.textMuted.withOpacity(0.4), fontSize: 22),
+              style: TextStyle(color: AppColors.goldBright.withOpacity(0.75), fontSize: 22),
             ),
+          ],
+        );
+      },
     );
   }
+}
+
+/// Открытая карта крупным планом: иллюстрация, название и главное послание.
+void _showCard(BuildContext context, TarotCard card) {
+  showDialog<void>(
+    context: context,
+    builder: (_) => Dialog(
+      backgroundColor: Colors.transparent,
+      insetPadding: const EdgeInsets.all(24),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TarotCardArt(number: card.number, width: 230),
+            const SizedBox(height: 16),
+            Text(
+              card.name,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.headlineMedium,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              card.keyMessage,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: AppColors.textMuted, fontSize: 13, height: 1.4),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }

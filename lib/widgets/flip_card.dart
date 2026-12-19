@@ -1,7 +1,8 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../models/tarot_card.dart';
-import '../theme/app_theme.dart';
+import 'tarot_card_art.dart';
 
 /// Карта, которая переворачивается от рубашки к лицевой стороне.
 /// [isRevealed] управляет состоянием снаружи, [onTap] вызывается при нажатии
@@ -22,24 +23,30 @@ class FlipCardWidget extends StatefulWidget {
   State<FlipCardWidget> createState() => _FlipCardWidgetState();
 }
 
-class _FlipCardWidgetState extends State<FlipCardWidget>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
+class _FlipCardWidgetState extends State<FlipCardWidget> with TickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final AnimationController _idle;
 
   @override
   void initState() {
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 700),
+      duration: const Duration(milliseconds: 900),
     );
     if (widget.isRevealed) _controller.value = 1;
+    // Мягкое «парение» и дыхание свечения: приглашает нажать на карту.
+    _idle = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2800),
+    )..repeat(reverse: true);
   }
 
   @override
   void didUpdateWidget(covariant FlipCardWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.isRevealed && !oldWidget.isRevealed) {
+      HapticFeedback.mediumImpact();
       _controller.forward();
     }
   }
@@ -47,85 +54,45 @@ class _FlipCardWidgetState extends State<FlipCardWidget>
   @override
   void dispose() {
     _controller.dispose();
+    _idle.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final width = min(MediaQuery.of(context).size.width * 0.6, 250.0);
     return GestureDetector(
       onTap: widget.isRevealed ? null : widget.onTap,
       child: AnimatedBuilder(
-        animation: _controller,
+        animation: Listenable.merge([_controller, _idle]),
         builder: (context, child) {
-          final angle = _controller.value * pi;
+          final t = Curves.easeInOutCubic.transform(_controller.value);
+          final angle = t * pi;
           final showFront = angle > pi / 2;
-          return Transform(
-            alignment: Alignment.center,
-            transform: Matrix4.identity()
-              ..setEntry(3, 2, 0.001)
-              ..rotateY(angle),
-            child: showFront
-                ? Transform(
-                    alignment: Alignment.center,
-                    transform: Matrix4.identity()..rotateY(pi),
-                    child: _CardFace(card: widget.card, isFront: true),
-                  )
-                : _CardFace(card: widget.card, isFront: false),
+          // «Пружинка»: в середине переворота карта слегка вырастает.
+          final pop = 1 + 0.07 * sin(t * pi);
+          final float = sin(_idle.value * pi) * 6 - 3;
+          return Transform.translate(
+            offset: Offset(0, float),
+            child: Transform.scale(
+              scale: pop,
+              child: Transform(
+                alignment: Alignment.center,
+                transform: Matrix4.identity()
+                  ..setEntry(3, 2, 0.0012)
+                  ..rotateY(angle),
+                child: showFront
+                    ? Transform(
+                        alignment: Alignment.center,
+                        transform: Matrix4.identity()..rotateY(pi),
+                        child: TarotCardArt(number: widget.card.number, width: width),
+                      )
+                    : CardBackArt(width: width, pulse: _idle.value),
+              ),
+            ),
           );
         },
       ),
-    );
-  }
-}
-
-class _CardFace extends StatelessWidget {
-  final TarotCard card;
-  final bool isFront;
-
-  const _CardFace({required this.card, required this.isFront});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 170,
-      height: 270,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.gold, width: 2),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppColors.cardGradientTop, AppColors.cardGradientBottom],
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.gold.withOpacity(0.3),
-            blurRadius: 24,
-            spreadRadius: 2,
-          ),
-        ],
-      ),
-      alignment: Alignment.center,
-      padding: const EdgeInsets.all(16),
-      child: isFront
-          ? Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.auto_awesome, color: AppColors.goldBright, size: 32),
-                const SizedBox(height: 12),
-                Text(
-                  card.name,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.headlineMedium,
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  card.romanNumeral,
-                  style: const TextStyle(color: AppColors.textMuted, fontSize: 12, letterSpacing: 1),
-                ),
-              ],
-            )
-          : const Icon(Icons.star, color: AppColors.goldBright, size: 36),
     );
   }
 }

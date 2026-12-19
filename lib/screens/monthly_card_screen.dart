@@ -4,6 +4,7 @@ import '../models/tarot_card.dart';
 import '../services/storage_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/flip_card.dart';
+import '../widgets/starfield_background.dart';
 
 /// Более редкий ритуал, чем карта дня — выбирается раз в месяц и
 /// остаётся неизменной до следующего.
@@ -42,7 +43,8 @@ class _MonthlyCardScreenState extends State<MonthlyCardScreen> {
         backgroundColor: AppColors.bgDark,
         title: Text('Карта месяца', style: Theme.of(context).textTheme.titleLarge),
       ),
-      body: _card == null
+      body: StarfieldBackground(
+        child: _card == null
           ? const Center(child: CircularProgressIndicator(color: AppColors.gold))
           : Center(
               child: Column(
@@ -75,6 +77,7 @@ class _MonthlyCardScreenState extends State<MonthlyCardScreen> {
                 ],
               ),
             ),
+      ),
     );
   }
 }
