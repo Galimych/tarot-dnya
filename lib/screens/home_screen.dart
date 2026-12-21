@@ -11,6 +11,7 @@ import 'history_screen.dart';
 import 'spreads_screen.dart';
 import 'collection_screen.dart';
 import 'monthly_card_screen.dart';
+import '../widgets/sound_settings_sheet.dart';
 import '../widgets/starfield_background.dart';
 import 'profiles_screen.dart';
 import 'share_card_screen.dart';
@@ -173,7 +174,17 @@ class _HomeScreenState extends State<HomeScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text('Таро дня', style: Theme.of(context).textTheme.titleLarge),
-                  _MoonPhaseBadge(),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        tooltip: 'Звук',
+                        icon: const Icon(Icons.volume_up_outlined, color: AppColors.textMuted, size: 22),
+                        onPressed: () => showSoundSettings(context),
+                      ),
+                      _MoonPhaseBadge(),
+                    ],
+                  ),
                 ],
               ),
             ),
@@ -229,6 +240,12 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                         const SizedBox(height: 10),
                       ],
+                      Text(
+                        _card!.name,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.headlineMedium,
+                      ),
+                      const SizedBox(height: 8),
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 32),
                         child: Text(

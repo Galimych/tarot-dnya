@@ -6,6 +6,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'screens/home_screen.dart';
 import 'services/ads_service.dart';
 import 'services/notifications_service.dart';
+import 'services/sound_service.dart';
 import 'services/storage_service.dart';
 import 'theme/app_theme.dart';
 import 'widgets/loading_screen.dart';
@@ -50,6 +51,7 @@ class _AppServices {
     // Уведомления — полностью локальные, не требуют сети для планирования,
     // но инициализация всё равно не должна блокировать первый кадр UI.
     unawaited(NotificationsService().initialize());
+    unawaited(SoundService.instance.load());
     return _AppServices(storage, ads);
   }
 }

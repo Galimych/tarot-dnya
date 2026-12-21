@@ -145,13 +145,15 @@ class _SkyPainter extends CustomPainter {
     final random = Random(11);
     for (var i = 0; i < 70; i++) {
       final center = Offset(random.nextDouble() * size.width, random.nextDouble() * size.height);
-      final radius = 0.5 + random.nextDouble() * 1.3;
-      final alpha = 0.25 + random.nextDouble() * 0.7;
-      if (radius > 1.3) {
+      final radius = 0.4 + random.nextDouble() * 1.0;
+      final alpha = 0.2 + random.nextDouble() * 0.6;
+      // Не рисуем звёзды за шапкой и за текстом: надписи должны читаться чисто.
+      if (center.dy < 64 || center.dy > 318) continue;
+      if (radius > 1.1) {
         canvas.drawCircle(
           center,
-          radius * 3,
-          Paint()..color = const Color(0xFFF4C430).withOpacity(alpha * 0.18),
+          radius * 2.4,
+          Paint()..color = const Color(0xFFF4C430).withOpacity(alpha * 0.10),
         );
       }
       canvas.drawCircle(center, radius, Paint()..color = Colors.white.withOpacity(alpha));

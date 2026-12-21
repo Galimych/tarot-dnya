@@ -2,6 +2,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/tarot_card.dart';
+import '../services/sound_service.dart';
 import 'tarot_card_art.dart';
 
 /// Карта, которая переворачивается от рубашки к лицевой стороне.
@@ -47,6 +48,8 @@ class _FlipCardWidgetState extends State<FlipCardWidget> with TickerProviderStat
     super.didUpdateWidget(oldWidget);
     if (widget.isRevealed && !oldWidget.isRevealed) {
       HapticFeedback.mediumImpact();
+      SoundService.instance.playFlip();
+      Future.delayed(const Duration(milliseconds: 420), SoundService.instance.playChime);
       _controller.forward();
     }
   }

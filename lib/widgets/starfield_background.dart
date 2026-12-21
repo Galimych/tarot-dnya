@@ -29,11 +29,11 @@ class _StarfieldBackgroundState extends State<StarfieldBackground>
     super.initState();
     final random = Random(7);
     _stars = List.generate(
-      80,
+      60,
       (_) => _Star(
         random.nextDouble(),
         random.nextDouble(),
-        0.5 + random.nextDouble() * 1.5,
+        0.4 + random.nextDouble() * 1.0,
         random.nextDouble() * pi * 2,
         1 + random.nextInt(3).toDouble(),
       ),
@@ -95,13 +95,13 @@ class _StarfieldPainter extends CustomPainter {
     // Звёзды: мерцают с разной скоростью и фазой.
     for (final s in stars) {
       final twinkle = 0.5 + 0.5 * sin(t * pi * 2 * s.speed + s.phase);
-      final alpha = 0.15 + 0.75 * twinkle;
+      final alpha = 0.12 + 0.6 * twinkle;
       final center = Offset(s.x * size.width, s.y * size.height);
-      if (s.radius > 1.5) {
+      if (s.radius > 1.15) {
         canvas.drawCircle(
           center,
-          s.radius * 3,
-          Paint()..color = const Color(0xFFF4C430).withOpacity(alpha * 0.18),
+          s.radius * 2.4,
+          Paint()..color = const Color(0xFFF4C430).withOpacity(alpha * 0.10),
         );
       }
       canvas.drawCircle(
