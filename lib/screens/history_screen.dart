@@ -4,6 +4,7 @@ import '../models/tarot_card.dart';
 import '../services/storage_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/tarot_card_art.dart';
+import '../widgets/starfield_background.dart';
 
 class HistoryScreen extends StatefulWidget {
   final StorageService storage;
@@ -102,9 +103,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return StarfieldBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
       appBar: AppBar(
-        backgroundColor: AppColors.bgDark,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
         title: Text('История карт', style: Theme.of(context).textTheme.titleLarge),
       ),
       body: _history.isEmpty
@@ -169,6 +174,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 );
               },
             ),
+    ),
     );
   }
 }

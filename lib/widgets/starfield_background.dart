@@ -1,5 +1,6 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
 
 /// Живой фон: мягкие туманности и мерцающие звёзды за содержимым экрана.
 class StarfieldBackground extends StatefulWidget {
@@ -50,7 +51,9 @@ class _StarfieldBackgroundState extends State<StarfieldBackground>
   @override
   Widget build(BuildContext context) {
     return Stack(
+      fit: StackFit.expand,
       children: [
+        const ColoredBox(color: AppColors.bgDark),
         Positioned.fill(
           child: IgnorePointer(
             child: RepaintBoundary(

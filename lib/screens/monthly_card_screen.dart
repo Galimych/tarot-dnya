@@ -38,13 +38,16 @@ class _MonthlyCardScreenState extends State<MonthlyCardScreen> {
   Widget build(BuildContext context) {
     final monthName = DateFormat('LLLL', 'ru').format(DateTime.now());
 
-    return Scaffold(
+    return StarfieldBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
       appBar: AppBar(
-        backgroundColor: AppColors.bgDark,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
         title: Text('Карта месяца', style: Theme.of(context).textTheme.titleLarge),
       ),
-      body: StarfieldBackground(
-        child: _card == null
+      body: _card == null
           ? const Center(child: CircularProgressIndicator(color: AppColors.gold))
           : Center(
               child: Column(
@@ -77,7 +80,7 @@ class _MonthlyCardScreenState extends State<MonthlyCardScreen> {
                 ],
               ),
             ),
-      ),
+    ),
     );
   }
 }

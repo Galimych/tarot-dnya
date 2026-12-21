@@ -8,6 +8,7 @@ import '../data/app_links.dart';
 import '../models/tarot_card.dart';
 import '../theme/app_theme.dart';
 import '../widgets/share_card.dart';
+import '../widgets/starfield_background.dart';
 
 /// Предпросмотр открытки «Карта дня» и отправка её картинкой.
 class ShareCardScreen extends StatefulWidget {
@@ -54,9 +55,13 @@ class _ShareCardScreenState extends State<ShareCardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return StarfieldBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
       appBar: AppBar(
-        backgroundColor: AppColors.bgDark,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
         title: Text('Открытка', style: Theme.of(context).textTheme.titleLarge),
       ),
       body: SafeArea(
@@ -109,6 +114,7 @@ class _ShareCardScreenState extends State<ShareCardScreen> {
           ],
         ),
       ),
+    ),
     );
   }
 }

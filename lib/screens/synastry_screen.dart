@@ -7,6 +7,7 @@ import '../services/natal_chart_service.dart';
 import '../services/synastry_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/aspect_grid.dart';
+import '../widgets/starfield_background.dart';
 
 /// Совместимость двух людей: индекс гармонии по пяти сферам, сильные стороны
 /// и то, что требует внимания.
@@ -67,9 +68,13 @@ class _SynastryScreenState extends State<SynastryScreen> {
   @override
   Widget build(BuildContext context) {
     final result = _result;
-    return Scaffold(
+    return StarfieldBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
       appBar: AppBar(
-        backgroundColor: AppColors.bgDark,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
         title: Text('${widget.first.name} и ${widget.second.name}',
             overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleLarge),
       ),
@@ -81,6 +86,7 @@ class _SynastryScreenState extends State<SynastryScreen> {
           : result == null
               ? const Center(child: CircularProgressIndicator(color: AppColors.gold))
               : _buildContent(result),
+    ),
     );
   }
 

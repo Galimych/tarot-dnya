@@ -6,6 +6,7 @@ import '../services/ads_service.dart';
 import '../services/storage_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/tarot_card_art.dart';
+import '../widgets/starfield_background.dart';
 
 class SpreadsScreen extends StatelessWidget {
   final StorageService storage;
@@ -14,9 +15,13 @@ class SpreadsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return StarfieldBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
       appBar: AppBar(
-        backgroundColor: AppColors.bgDark,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
         title: Text('Ещё расклады', style: Theme.of(context).textTheme.titleLarge),
       ),
       body: ListView(
@@ -51,6 +56,7 @@ class SpreadsScreen extends StatelessWidget {
           ),
         ],
       ),
+    ),
     );
   }
 
@@ -238,9 +244,13 @@ class _SpreadResultScreenState extends State<_SpreadResultScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return StarfieldBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
       appBar: AppBar(
-        backgroundColor: AppColors.bgDark,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
         title: Text(_title, style: Theme.of(context).textTheme.titleLarge),
       ),
       body: ListView.separated(
@@ -282,6 +292,7 @@ class _SpreadResultScreenState extends State<_SpreadResultScreen> {
           );
         },
       ),
+    ),
     );
   }
 }

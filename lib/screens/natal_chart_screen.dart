@@ -9,6 +9,7 @@ import '../theme/app_theme.dart';
 import '../widgets/aspect_grid.dart';
 import '../widgets/natal_wheel.dart';
 import 'profile_edit_screen.dart';
+import '../widgets/starfield_background.dart';
 
 /// Натальная карта выбранного человека (профиля).
 class NatalChartScreen extends StatefulWidget {
@@ -77,9 +78,13 @@ class _NatalChartScreenState extends State<NatalChartScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return StarfieldBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
       appBar: AppBar(
-        backgroundColor: AppColors.bgDark,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
         title: Text(_profile.name, style: Theme.of(context).textTheme.titleLarge),
       ),
       body: SingleChildScrollView(
@@ -101,6 +106,7 @@ class _NatalChartScreenState extends State<NatalChartScreen> {
           ],
         ),
       ),
+    ),
     );
   }
 

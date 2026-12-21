@@ -5,6 +5,7 @@ import '../services/natal_chart_service.dart';
 import '../services/profiles_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/birth_form_widgets.dart';
+import '../widgets/starfield_background.dart';
 
 /// Создание и редактирование человека: имя, дата, время и место рождения.
 class ProfileEditScreen extends StatefulWidget {
@@ -192,9 +193,13 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
     final isManual = _place != null && _place!.timeZoneId == null;
     final isNew = widget.profile == null;
 
-    return Scaffold(
+    return StarfieldBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
       appBar: AppBar(
-        backgroundColor: AppColors.bgDark,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
         title: Text(isNew ? 'Новый человек' : 'Изменить данные',
             style: Theme.of(context).textTheme.titleLarge),
       ),
@@ -290,6 +295,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
           ],
         ),
       ),
+    ),
     );
   }
 }

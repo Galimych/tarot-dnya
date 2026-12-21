@@ -6,6 +6,7 @@ import '../theme/app_theme.dart';
 import 'natal_chart_screen.dart';
 import 'profile_edit_screen.dart';
 import 'synastry_screen.dart';
+import '../widgets/starfield_background.dart';
 
 /// Список людей: у каждого своя натальная карта, любых двоих можно сравнить.
 class ProfilesScreen extends StatefulWidget {
@@ -149,9 +150,13 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
   @override
   Widget build(BuildContext context) {
     final service = _service;
-    return Scaffold(
+    return StarfieldBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
       appBar: AppBar(
-        backgroundColor: AppColors.bgDark,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
         title: Text('Люди и карты', style: Theme.of(context).textTheme.titleLarge),
       ),
       floatingActionButton: service == null
@@ -178,6 +183,7 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
                     for (final p in _profiles) _buildCard(p, service.myId == p.id),
                   ],
                 ),
+    ),
     );
   }
 

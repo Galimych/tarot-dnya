@@ -4,6 +4,7 @@ import '../models/tarot_card.dart';
 import '../services/storage_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/tarot_card_art.dart';
+import '../widgets/starfield_background.dart';
 
 class CollectionScreen extends StatelessWidget {
   final StorageService storage;
@@ -16,9 +17,13 @@ class CollectionScreen extends StatelessWidget {
     final openedCount = discovered.length;
     final progress = total == 0 ? 0.0 : openedCount / total;
 
-    return Scaffold(
+    return StarfieldBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
       appBar: AppBar(
-        backgroundColor: AppColors.bgDark,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
         title: Text('Коллекция', style: Theme.of(context).textTheme.titleLarge),
       ),
       body: Column(
@@ -82,6 +87,7 @@ class CollectionScreen extends StatelessWidget {
           ),
         ],
       ),
+    ),
     );
   }
 }
