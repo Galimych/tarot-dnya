@@ -4,6 +4,7 @@ import '../models/tarot_card.dart';
 import '../services/ads_service.dart';
 import '../services/moon_phase.dart';
 import '../services/storage_service.dart';
+import '../services/update_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/flip_card.dart';
 import '../widgets/loading_screen.dart';
@@ -13,6 +14,7 @@ import 'collection_screen.dart';
 import 'monthly_card_screen.dart';
 import '../widgets/sound_settings_sheet.dart';
 import '../widgets/starfield_background.dart';
+import '../widgets/update_dialog.dart';
 import 'profiles_screen.dart';
 import 'share_card_screen.dart';
 
@@ -42,6 +44,15 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _load();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _checkUpdate());
+  }
+
+  /// Через пару секунд после запуска сообщаем о новой версии, если она вышла.
+  Future<void> _checkUpdate() async {
+    await Future.delayed(const Duration(seconds: 2));
+    final info = await UpdateService.checkForUpdate();
+    if (info == null || !mounted) return;
+    await showUpdateDialog(context, info);
   }
 
   Future<void> _load() async {
