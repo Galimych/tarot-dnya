@@ -63,7 +63,10 @@ class _FlipCardWidgetState extends State<FlipCardWidget> with TickerProviderStat
 
   @override
   Widget build(BuildContext context) {
-    final width = min(MediaQuery.of(context).size.width * 0.6, 250.0);
+    // Размер карты подстраивается под высоту экрана: на главном экране под
+    // картой должны поместиться название, послание и кнопки.
+    final size = MediaQuery.of(context).size;
+    final width = max(150.0, min(min(size.width * 0.6, size.height * 0.4 * kCardAspect), 250.0));
     return GestureDetector(
       onTap: widget.isRevealed ? null : widget.onTap,
       child: AnimatedBuilder(
